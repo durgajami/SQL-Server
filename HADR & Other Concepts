@@ -1,0 +1,283 @@
+.TUF file
+
+You can create Log Shipping in -- No Recovery Mode OR StandBy Mode
+Standby mode is available for readonly purpose, a .TUF is created in tis case
+. TUF file is created in the secondary db -- contains uncommitted transactions in the Source database
+When another transaction log is restored, .TUF file transactions will be fetched and checked with new tlog file to see if the transactions are committed or not
+This all needed for standby logshipping for read only access, its not applicable for ha or logshipping with norecovery mode 
+
+Q: Why does Log Shipping require a .tuf file in STANDBY mode?
+Answer:
+"When the secondary database is opened in read-only mode, SQL Server must undo uncommitted transactions. The TUF file stores the information required to undo those transactions when subsequent transaction log backups are restored."
+Important: The .tuf file is not a transaction log backup (.trn). It is an auxiliary file used during standby restores
+-----
+
+.wrk file
+
+The .wrk extension prevents the restore job from picking up a transaction log backup before the copy operation finishes
+What if the .wrk file remains for a long time?
+It may indicate:
+- Copy job failed.
+- Network connectivity issue.
+- Insufficient disk space.
+- File access or permission problem.
+- Copy operation is still running
+
+Q. Is WRK created in Always On Availability Groups?
+No. This particular .wrk file mechanism belongs to Log Shipping's copy process
+---
+
+Instllation
+SQL Server	Windows Server
+2025	2025
+2022	2022
+2019	2022 / 2019
+2017	2019 / 2016
+2016	2019 / 2016
+
+3. Post-installation configuration
+This is particularly important for a DBA.
+Configuration	DBA responsibility
+Memory	Configure max server memory
+CPU	Review MAXDOP and cost threshold
+TempDB	Configure multiple data files as appropriate
+Data files	Separate data and log storage
+Backup	Configure backup schedules
+Security	Configure logins, roles and permissions
+Network	Configure TCP/IP and firewall
+Maintenance	Configure index and statistics maintenance
+Monitoring	Configure Azure Monitor and SQL monitoring
+
+Q2. What is the difference between Marketplace installation and manual installation?
+- Marketplace: SQL Server comes preinstalled with the VM image.
+- Manual: We install and configure SQL Server ourselves.
+
+Q5. Who manages SQL Server patching on Azure VM?
+The DBA/customer is responsible for SQL Server patching, although Azure Update Manager and SQL Server IaaS Agent extension can help automate management
+
+ON PREM INSTLLATION
+Step 1: Pre-installation checks
+
+Before installation, I check:
+- Windows Server version and compatibility.
+- CPU, RAM and disk capacity.
+- Storage layout and IOPS.
+- SQL Server edition and licensing.
+- Service accounts and permissions.
+- Network connectivity and firewall ports.
+- Required .NET Framework and installation prerequisites.
+- Existing SQL Server instances and possible port conflicts.
+
+Step 2: Prepare storage
+Typical production storage layout:
+Drive	Purpose
+C:	Windows OS and SQL binaries
+D:	Database data files (MDF/NDF)
+L:	Transaction log files (LDF)
+T:	TempDB
+B:	Database backups
+
+Step 3: Run SQL Server setup
+1. Mount SQL Server 2016 ISO.
+2. Run setup.exe as administrator.
+3. Select New SQL Server stand-alone installation.
+4. Install setup support files.
+5. Select Database Engine Services.
+6. Select additional features if required.
+7. Configure default or named instance.
+8. Configure SQL Server service accounts.
+9. Configure authentication mode.
+10. Add DBA Windows groups as SQL administrators.
+11. Configure data directories.
+12. Configure TempDB.
+13. Complete installation.
+
+Step 4: Post-installation configuration
+- Install latest approved Service Pack and Cumulative Update.
+- Configure max server memory.
+- Configure MAXDOP and cost threshold for parallelism.
+- Configure TempDB files.
+- Enable TCP/IP.
+- Configure SQL Server Agent.
+- Configure backups and maintenance jobs.
+- Configure monitoring and alerts.
+- Configure security and permissions.
+
+2. SQL Server 2016 patching – important concepts
+You should understand three patch types.
+Patch type	Meaning
+RTM	Original release
+Service Pack (SP)	Collection of fixes and improvements
+Cumulative Update (CU)	Cumulative collection of fixes
+Security Update (GDR)	Security fixes, generally without the broader CU changes
+
+typical patching sequence:
+1. Check the existing SQL Server build
+   SELECT @@VERSION;
+   
+   SELECT SERVERPROPERTY('ProductVersion'),
+          SERVERPROPERTY('ProductLevel');
+2. Check prerequisites
+   - Review the Microsoft KB article.
+   - Check OS compatibility.
+   - Check disk space.
+   - Check SQL Server services and dependencies.
+   - Review known issues and required reboots.
+3. Take backups
+   - Full database backups.
+   - Transaction log backups.
+   - System database backups (master, msdb, model).
+   - Verify backup integrity and restore readiness.
+4. Test in lower environments
+   
+   Apply the same patch to Development and QA first. Run application and performance testing.
+5. Schedule production maintenance
+   
+   Notify application owners, arrange downtime, and obtain change-management approval.
+6. Apply the patch
+   
+   Run the approved SQL Server update package as administrator. Review the setup logs and restart if required.
+7. Post-patching validation
+   - Verify SQL Server and SQL Agent services.
+   - Check SQL error logs.
+   - Verify databases are online.
+   - Check AG/cluster health, if applicable.
+   - Run application connectivity and smoke tests.
+
+How do you patch a SQL Server Always On Availability Group?
+This is a very common Senior DBA interview question.
+Assume you have two replicas:
+Node 1
+Primary
+Production workload
+Node 2
+Secondary
+Synchronized replica
+1. Patch Node 2 (secondary) first.
+2. Restart Node 2 if required and verify synchronization.
+3. Perform planned failover to Node 2, after confirming synchronization and failover readiness.
+4. Patch Node 1, which is now secondary.
+5. Restart Node 1 if required.
+6. Verify both replicas, synchronization, listener connectivity and application health.
+
+Why patch the secondary first?
+Because the primary continues serving production while the secondary is being patched. This minimizes downtime.
+Important: During rolling patching, replicas temporarily run different SQL Server builds. Follow Microsoft's supported upgrade sequence and verify version compatibility
+
+5. How do you patch a SQL Server Failover Cluster Instance (FCI)?
+For an FCI:
+1. Identify the active and passive nodes.
+2. Patch passive nodes first.
+3. Restart and validate passive nodes.
+4. Move the SQL Server role to an updated node if required.
+5. Patch the previously active node.
+6. Validate cluster resources and SQL services.
+The goal is to maintain SQL Server availability during maintenance.
+
+6. Common patching interview questions
+Interview question	Expected answer
+What is a CU?	Cumulative Update containing fixes since the baseline.
+What is GDR?	General Distribution Release, primarily security and critical fixes.
+What is SP?	Service Pack, a servicing baseline for older SQL Server releases.
+Does patching require a restart?	Often, yes; depends on the update and files replaced.
+Can we patch production directly?	No, test in lower environments first.
+What if patching fails?	Review setup logs, identify failure, recover using an approved rollback plan.
+How do you minimize downtime?	Rolling patching using AG or FCI where supported.
+What is slipstream installation?	Integrating updates into SQL Server installation media.
+
+7. What is your rollback plan if patching fails?
+This is an important question.
+
+My approach:
+1. Stop the patching activity and capture setup logs.
+2. Identify whether SQL Server services can start.
+3. Check whether the databases are accessible.
+4. If the update cannot be recovered, follow the approved recovery plan.
+5. Use tested database backups and system database backups where necessary.
+6. Restore service and validate application connectivity.
+Important: Do not assume uninstalling a SQL Server update or reverting a VM snapshot is a safe rollback strategy. Prepare and test the recovery procedure before patching.
+
+9. A strong 1-minute interview answer
+If the interviewer asks, "Explain your SQL Server installation and patching experience," you can say:
+"For on-premises SQL Server installation, I start with infrastructure assessment, including hardware sizing, OS compatibility, storage layout, service accounts and security requirements.
+I install the database engine, configure authentication, service accounts, TempDB, memory, MAXDOP, data and log locations, and SQL Agent.
+For patching, I first identify the current build and review the applicable Microsoft KB. I take and validate backups, test the patch in development and QA, obtain change approval, and schedule production maintenance.
+For Always On environments, I follow a rolling patching approach, patching secondary replicas first, performing a planned failover, and then patching the former primary.
+Finally, I validate SQL services, database availability, SQL Agent jobs, error logs, HA health and application connectivity."
+---
+
+9. Practical DBA scenario
+Interviewer: A production query was running in 2 seconds yesterday, but today it takes 30 seconds. How would you troubleshoot?
+
+Answer:
+1. Check Query Store to identify the query.
+2. Compare historical execution plans.
+3. Compare CPU, duration, logical reads, and wait statistics.
+4. Identify whether a plan regression occurred.
+5. Check statistics updates, indexes, parameter sniffing, and data changes.
+6. If an earlier plan was better, consider forcing that plan temporarily.
+7. Monitor performance and investigate the root cause
+
+In SQL Server, an Indexed View is refreshed automatically whenever the underlying table data changes (Oracle Materialyzed view)
+Important interview point: Database Mirroring is deprecated in SQL Server. Microsoft recommends Always On Availability Groups for new HA/DR designs.
+
+Senior DBA interview answer:
+"If the requirement is to replicate only selected tables from a SQL Server database to another server, I would configure Transactional Replication. I would create a publication, select the required tables as articles, configure any row or column filters, and create a subscription on the target server."
+
+sys.dm_hadr_availability_replica_states	master
+sys.dm_hadr_database_replica_states	master
+sys.availability_groups	master
+sys.availability_replicas	master
+sys.dm_exec_requests	master
+sys.dm_os_wait_stats	master
+
+Terraformstyle powershell commands
+
+
+# Connect to Azure
+Connect-AzAccount
+
+# Select subscription
+Set-AzContext -SubscriptionId "YOUR-SUBSCRIPTION-ID"
+
+# Define variables
+$ResourceGroup = "rg-sql-demo"
+$Location = "WestUS2"
+$StorageAccount = "sqlstgdemostorage123"
+
+# Create Resource Group
+New-AzResourceGroup `
+    -Name $ResourceGroup `
+    -Location $Location
+
+# Create Storage Account
+New-AzStorageAccount `
+    -ResourceGroupName $ResourceGroup `
+    -Name $StorageAccount `
+    -Location $Location `
+    -SkuName Standard_LRS `
+    -Kind StorageV2
+
+# Verify resources
+Get-AzResourceGroup -Name $ResourceGroup
+
+Get-AzStorageAccount `
+    -ResourceGroupName $ResourceGroup `
+    -Name $StorageAccount
+
+Isolation level	Main behavior
+READ UNCOMMITTED	Allows dirty reads
+READ COMMITTED	Prevents dirty reads
+REPEATABLE READ	Prevents dirty and non-repeatable reads
+SNAPSHOT	Uses row versions for consistent reads
+SERIALIZABLE	Strongest isolation; prevents phantom reads
+
+Non-repeatable read: An existing row changes when you read it again.
+Phantom read: New rows appear (or qualifying rows disappear) when you run the same query again.
+Repeatable Read isolation level
+SQL Server prevents another transaction from modifying or deleting rows already read by your transaction until your transaction completes
+What is a Phantom Read?
+A phantom read happens when another transaction inserts a new row that matches the original query's search condition
+
+
+
