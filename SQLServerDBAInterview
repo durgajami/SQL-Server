@@ -1,0 +1,244 @@
+*************************************** VLF ****************************************************
+In SQL Server, a VLF (Virtual Log File) is a logical subdivision of the transaction log (.ldf) file
+You can see VLF status using:  DBCC LOGINFO; OR recommended -- SELECT * FROM sys.dm_db_log_info(DB_ID());
+
+How to TRUNCATE Logfile
+FULL RECOVERY MODEL
+Take a Log Backup (Full Recovery Model) 
+ BACKUP LOG YourDatabase
+ TO DISK = 'D:\Backup\YourDatabase.trn';
+ This marks inactive VLFs as reusable.
+SIMPLE RECOVERY MODEL
+CHECKPOINT;
+if you need to reduce the physical file size:
+DBCC SHRINKFILE (YourDatabase_Log, 1024);
+
+*************************************** LSN ****************************************************
+LSN (Log Sequence Number) is a unique number assigned to every record written to the SQL Server transaction log
+LSN 1001 - Transaction A Begin
+LSN 1002 - Update Row
+LSN 1003 - Commit
+LSN 1004 - Transaction B Begin
+LSN 1005 - Update Row
+-- Crash here
+On startup:
+Transaction A is redone.
+Transaction B is undone
+
+LSNs track the backup chain.
+Full Backup
+Start LSN: 1000
+Log Backup 1
+LSN 1001 - 2000
+Log Backup 2
+LSN 2001 - 3000
+Log Backup 3
+LSN 3001 - 4000
+
+RESTORE DATABASE
+RESTORE LOG Backup1
+RESTORE LOG Backup2
+RESTORE LOG Backup3
+SQL Server verifies that the LSN chain is continuous
+If one log backup is missing:
+Plain Text
+1001-2000
+3001-4000
+Restore fails because LSNs are broken.
+
+Point-in-Time Recovery
+Suppose a table is accidentally deleted at 2:00 PM.
+You can restore:
+SQL
+RESTORE LOG
+WITH STOPAT = '2026-11-24 13:59:59'
+SQL Server uses LSNs behind the scenes to stop recovery at the correct point
+
+Availability Groups
+In Always On Availability Groups:
+Plain Text
+Primary ↓ Transaction Log ↓ LSNs sent ↓ Secondary
+The secondary tracks:
+Last hardened LSN
+Last redone LSN
+Synchronization is based on LSN progression.
+
+Log Shipping
+Log shipping copies log backups based on LSN continuity.
+Plain Text
+Primary:
+1000 → 2000
+Secondary:
+Restore 1000 → 2000
+The next backup must start where the previous one ended
+
+Replication
+Transactional replication tracks which changes need to be sent to subscribers using log records and LSN positions.
+Plain Text
+Publisher↓LSN 5000↓Distribution↓Subscriber
+
+Most DBAs do not read the .ldf file directly.
+Instead, they use:
+SQL 
+fn_dblog()
+
+***************************************************** WAL ********************************************
+WAL(Write A Head Log) means log first, data page later
+
+***************************************************** CHECKPOINT ********************************************
+A checkpoint in SQL Server is a process that writes dirty pages (modified data pages in memory) from the buffer cache to the data files (.mdf / .ndf)
+
+***************************************************** CHECKSUM ********************************************
+A checksum is a calculated numeric value used to verify that data has not been accidentally changed or corrupted
+SQL Server can store a checksum for each 8 KB data page
+When a page is written to disk:
+SQL Server calculates the checksum.
+Stores it in the page header.
+Writes the page to disk.
+When the page is read back:
+SQL Server recalculates the checksum.
+Compares it with the stored value.
+If different, SQL Server reports corruption
+
+How DBCC CHECKDB Uses Checksums
+ DBCC CHECKDB ('YourDatabase');
+ Msg 824
+ SQL Server detected a logical consistency-based I/O error:
+ incorrect checksum
+Backup Checksums
+
+You can also use checksums during backups:
+SQL
+BACKUP DATABASE YourDatabase
+TO DISK = 'D:\Backup\YourDatabase.bak'
+WITH CHECKSUM;
+During backup:
+SQL Server validates page checksums.
+Detects corruption while backing up.
+Verify later:
+SQL
+RESTORE VERIFYONLY
+FROM DISK = 'D:\Backup\YourDatabase.bak'
+WITH CHECKSUM;
+
+DBA Recovery Strategy
+
+When corruption is discovered:
+
+Run DBCC CHECKDB.
+Determine scope of corruption.
+Check availability of clean backups.
+Restore if possible.
+Use REPAIR_REBUILD only when appropriate.
+Use REPAIR_ALLOW_DATA_LOSS only as a last resort.
+Investigate the root cause (storage, memory, I/O).
+Run CHECKDB again to confirm consistency
+
+ALTER DATABASE YourDatabase
+SET SINGLE_USER
+WITH ROLLBACK IMMEDIATE;
+GO
+DBCC CHECKDB ('YourDatabase', REPAIR_ALLOW_DATA_LOSS);
+GO
+ALTER DATABASE YourDatabase
+SET MULTI_USER;
+GO
+********************************************* VERSIONS *************************************
+What DBAs Actually Notice Most
+SQL Server 2016
+Huge release because of:
+Query Store
+Always Encrypted
+JSON
+Temporal Tables
+Query Store became one of the most used performance troubleshooting tools.
+
+SQL Server 2017
+SQL Server on Linux
+For the first time SQL Server was no longer Windows-only.
+
+SQL Server 2019
+Most impactful DBA feature:
+Accelerated Database Recovery (ADR)
+
+Before:
+Rollback of large transaction
+= hours
+
+After ADR:
+Rollback
+= seconds/minutes
+Also introduced Big Data Clusters and major Intelligent Query Processing improvements.
+
+SQL Server 2022
+Most popular interview topic:
+Parameter Sensitive Plan Optimization (PSP)
+Solves classic parameter sniffing issues by allowing multiple plans for the same query.
+Also introduced:
+SQL Ledger (tamper-evident tables)
+Query Store Hints
+Azure Synapse Link
+Contained AGs
+
+SQL Server 2025
+This is the AI-focused release.
+Key additions:
+VECTOR datatype
+VECTOR_SEARCH
+Semantic Search
+DiskANN indexes
+RAG support
+Model management in T-SQL
+SQL Server can now act as a vector database for AI and semantic search workloads.
+
+*************************************************** ENCRYPTION ***************************************************
+Transparent Data Encryption (TDE)
+Purpose: Protect the entire database at rest.
+TDE encrypts database data files (MDF/NDF) and transaction log files (LDF). SQL Server performs encryption and decryption automatically.
+Example:
+USE master;
+GO
+CREATE MASTER KEY
+ENCRYPTION BY PASSWORD = 'StrongPasswordHere!';
+GO
+CREATE CERTIFICATE TDECert
+WITH SUBJECT = 'TDE Certificate';
+GO
+USE SalesDB;
+GO
+CREATE DATABASE ENCRYPTION KEY
+WITH ALGORITHM = AES_256
+ENCRYPTION BY SERVER CERTIFICATE TDECert;
+GO
+ALTER DATABASE SalesDB
+SET ENCRYPTION ON;
+
+2. Always Encrypted
+Purpose: Protect sensitive columns so that SQL Server itself cannot see the plaintext data.
+Encryption and decryption are performed by the client application or driver.
+
+3. Column-level encryption
+Purpose: Encrypt selected columns using SQL Server encryption functions.
+This is different from Always Encrypted because encryption and decryption are performed within SQL Server using SQL keys and functions
+
+4. Backup encryption
+Purpose: Protect database backups from unauthorized access.
+SQL Server supports encrypting backups using a certificate or asymmetric key.
+BACKUP DATABASE SalesDB
+TO DISK = 'D:\Backup\SalesDB.bak'
+WITH
+    COMPRESSION,
+    ENCRYPTION
+    (
+        ALGORITHM = AES_256,
+        SERVER CERTIFICATE = TDECert
+    );
+
+5. TLS encryption (SSL)
+Purpose: Protect data while it travels between SQL Server and the client application.
+
+TDE	                          Always Encrypted
+Encrypts whole database	      Encrypts specific columns
+Protects files at rest	      Protects sensitive data even from DBAs
+SQL Server can decrypt data	  SQL Server never sees plaintext data
+Easy to implement	            More secure but more complex
