@@ -1,3 +1,5 @@
+Mirroring is Object Level  -- Publisher(Source), Distributor, Subscriber(Target)
+HA & DR are Database Level
 *************************************** VLF ****************************************************
 In SQL Server, a VLF (Virtual Log File) is a logical subdivision of the transaction log (.ldf) file
 You can see VLF status using:  DBCC LOGINFO; OR recommended -- SELECT * FROM sys.dm_db_log_info(DB_ID());
