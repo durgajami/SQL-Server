@@ -1,5 +1,19 @@
-Mirroring is Object Level  -- Publisher(Source), Distributor, Subscriber(Target)
+Replication is Object Level  -- Publisher(Source), Distributor, Subscriber(Target)
+For Transactional replicated table, the table needs to have a primary key
+Tablles selected for replication are called articles
+You can select certain columns/rows using filters
+Publisher jobs and Subscriber Jobs run using SQL Agent 
 HA & DR are Database Level
+HA  -- log records are copied to Secondary -- latest came in 2012 , mostly used -- Suports upto 8 secondaries
+DR (Log Shipping)-- Log backups copied to Secondary  -- can be standy (read only) -- or just be a DR purpose 
+Mirroring -- Server to Server copy  -- Uses optional Witness server
+Clustering -- Shared Storage
+*************************************** NORMAL FORMS *******************************************
+1NF (First Normal Form): Each column contains atomic (single) values; no repeating groups.
+2NF (Second Normal Form): 1NF + every non-key column depends on the entire primary key, not part of it.
+3NF (Third Normal Form): 2NF + no transitive dependency; non-key columns depend only on the primary key
+4NF (Fourth Normal Form): 3NF + no independent multivalued dependencies; separate independent one-to-many relationships into different tables.
+5NF (Fifth Normal Form): 4NF + no non-trivial join dependencies; decompose tables so they can be reconstructed without losing or adding data
 *************************************** VLF ****************************************************
 In SQL Server, a VLF (Virtual Log File) is a logical subdivision of the transaction log (.ldf) file
 You can see VLF status using:  DBCC LOGINFO; OR recommended -- SELECT * FROM sys.dm_db_log_info(DB_ID());
@@ -244,3 +258,12 @@ Encrypts whole database	      Encrypts specific columns
 Protects files at rest	      Protects sensitive data even from DBAs
 SQL Server can decrypt data	  SQL Server never sees plaintext data
 Easy to implement	            More secure but more complex
+
+Senior DBA interview point
+If asked what you do when CHECKDB reports corruption:
+1. Review the exact error messages and affected database objects.
+2. Check SQL Server error logs and storage/IO subsystem health.
+3. Verify the latest good backups.
+4. Restore a backup to another server and run CHECKDB to validate it.
+5. If corruption is confirmed, restore from a clean backup whenever possible.
+6. Use repair options only as a last resort, with appropriate approva
