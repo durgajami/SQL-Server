@@ -266,4 +266,19 @@ If asked what you do when CHECKDB reports corruption:
 3. Verify the latest good backups.
 4. Restore a backup to another server and run CHECKDB to validate it.
 5. If corruption is confirmed, restore from a clean backup whenever possible.
-6. Use repair options only as a last resort, with appropriate approva
+6. Use repair options only as a last resort, with appropriate approval
+
+******************************************* Passwrod Policy ****************************************************
+SQL Login
+CREATE LOGIN [AppLogin]
+WITH
+    PASSWORD = 'Example_Strong!2026',
+    CHECK_POLICY = ON,
+    CHECK_EXPIRATION = ON;
+
+Windows Login
+4. Configure Windows password policy
+On the SQL Server Windows host, configure:
+secpol.msc → Account Policies → Password Policy
+
+Windows password policies apply to Windows-authenticated SQL Server logins
