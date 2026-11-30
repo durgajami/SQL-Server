@@ -1,3 +1,25 @@
+******************************************* QA ****************************************
+Performance issue you resolved
+Production call issues 
+types of replication
+push pull subscriber, publisher, agent relies on which side
+distributed dr
+what type of HA 
+how many databases
+how many systesm databases
+types of encryption
+.tuf
+replication
+sql version you used
+vm version, mi version
+terraform
+monortoring tool
+when does where clause index not used
+steps to follow for upgrade
+steps to follow fail over to ha
+****************************************************************************************
+
+
 Replication is Object Level  -- Publisher(Source), Distributor, Subscriber(Target)
 For Transactional replicated table, the table needs to have a primary key
 Tables selected for replication are called articles
