@@ -1,6 +1,6 @@
 Replication is Object Level  -- Publisher(Source), Distributor, Subscriber(Target)
 For Transactional replicated table, the table needs to have a primary key
-Tablles selected for replication are called articles
+Tables selected for replication are called articles
 You can select certain columns/rows using filters
 Publisher jobs and Subscriber Jobs run using SQL Agent 
 HA & DR are Database Level
@@ -62,6 +62,12 @@ Plain Text
 3001-4000
 Restore fails because LSNs are broken.
 
+RESTORE HEADERONLY
+FROM DISK = 'D:\Backup\Log_002.trn';
+lists only the log back ups in order 
+This returns a result grid containing many columns.
+Find these columns: - FirstLSN,- LastLSN,- BackupStartDate,- BackupFinishDate,- BackupType,- DatabaseName
+ 
 Point-in-Time Recovery
 Suppose a table is accidentally deleted at 2:00 PM.
 You can restore:
@@ -282,3 +288,11 @@ On the SQL Server Windows host, configure:
 secpol.msc → Account Policies → Password Policy
 
 Windows password policies apply to Windows-authenticated SQL Server logins
+
+****************************************** Migration *******************************************************
+I would first assess the SQL Server instance running on the Azure VM for compatibility, database size, dependencies, and unsupported features. Then I would provision Azure SQL Managed Instance with the required compute, storage, and network configuration.
+
+For a simple migration with acceptable downtime, I would use native backup and restore through Azure Blob Storage. For minimal downtime, I would use Managed Instance link, Azure DMS, or Log Replay Service.
+
+I would migrate user databases, TDE certificates, logins, SQL Agent jobs, linked servers, and other instance-level objects separately. 
+After validating data consistency, application connectivity, and performance, I would stop writes on the source, synchronize the final transactions, cut over the application to MI, and monitor the workload
