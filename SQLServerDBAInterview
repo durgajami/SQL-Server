@@ -17,8 +17,117 @@ monortoring tool
 when does where clause index not used
 steps to follow for upgrade
 steps to follow fail over to ha
-****************************************************************************************
 
+Partitioning
+Replication
+No Downtime
+Upgrades
+
+Interaction with Business Teams, Technical Teams, Management
+
+****************************** Data Goverance ********************************************************
+1. Examples of ETL governance:
+- Data quality: Reject records with invalid customer IDs or missing required values.
+- Data validation: Ensure dates, amounts, and formats meet business rules.
+- Data lineage: Track where data came from and how it was transformed.
+- Data privacy: Mask or encrypt sensitive information such as SSNs.
+- Data consistency: Ensure the same customer is represented consistently across systems.
+- Auditability: Record how many rows were extracted, rejected, transformed, and loaded.
+
+ETL example
+Suppose a healthcare company receives patient data from multiple systems.
+Governance rule	ETL implementation
+Patient ID must be unique	Check duplicates
+Date of birth cannot be in the future	Validate dates
+SSN must be protected	Mask or encrypt
+Invalid records must be tracked	Load into reject table
+Data source must be traceable	Store source system and batch ID
+The ETL developer implements these rules in SSIS, Azure Data Factory, SQL procedures, or another ETL platform.
+
+2. Data Governance in DBA
+For a DBA, data governance focuses on protecting, managing, maintaining, and controlling access to data in databases.
+Governance area	DBA responsibility
+Security	Manage logins, users, roles, and permissions
+Data privacy	Implement TDE, Always Encrypted, masking
+Data integrity	Enforce PK, FK, CHECK constraints
+Data retention	Archive or delete data according to policy
+Backup governance	Define backup retention and recovery requirements
+Auditing	Track access and changes to sensitive data
+Compliance	Support HIPAA, GDPR, PCI DSS requirements
+Availability	Ensure data is protected through HA/DR
+
+The DBA may also configure SQL Server Audit to track access to sensitive tables.
+This is data governance because the DBA is enforcing the company's data access and security policies.
+
+3. Power BI
+Source systems
+SQL Server · Oracle · Azure
+ETL / Data warehouse
+Data quality · Validation · Lineage
+Power BI semantic model
+Relationships · Measures · Security
+Power BI reports and dashboards
+Authorized users · Trusted KPIs
+
+Data Governance from a Power BI Perspective
+In Power BI, data governance means controlling how data is accessed, secured, modeled, shared, and reported so that users see trusted and consistent business information.
+From a Power BI developer or data engineer perspective, governance ensures that reports are accurate, sensitive data is protected, and users only see the information they are authorized to access.
+1. Data governance across the Power BI data flow
+Source systems
+SQL Server · Oracle · Azure
+ETL / Data warehouse
+Data quality · Validation · Lineage
+Power BI semantic model
+Relationships · Measures · Security
+Power BI reports and dashboards
+Authorized users · Trusted KPIs
+Governance applies at every stage, not just inside Power BI.
+2. Important Power BI governance areas
+Security and access control
+- Workspace roles: Admin, Member, Contributor, Viewer.
+- Row-Level Security (RLS): restricts rows based on the user's identity or role.
+- Object-Level Security (OLS): restricts access to specific tables or columns in a semantic model.
+- Sensitivity labels: classify reports and data, such as Confidential or Highly Confidential.
+- Control sharing, export, and access to reports.
+Data quality and consistency
+- Use certified or endorsed semantic models.
+- Maintain a common definition of business metrics.
+- Prevent different departments from calculating the same KPI differently.
+- Validate data refreshes and reconcile Power BI totals against the source database.
+Data lineage and lifecycle
+- Track data from SQL Server or the warehouse to Power BI reports.
+- Identify which reports depend on a particular table or semantic model.
+- Manage refresh schedules and failed refreshes.
+- Apply retention and archival policies.
+3. Practical example: Healthcare Power BI
+Suppose a healthcare organization has a Power BI report showing patient claims by provider.
+Governance requirement	Power BI implementation
+Users see only their region	Row-Level Security
+Hide sensitive patient details	Object-Level Security or omit columns
+Protect confidential reports	Sensitivity labels
+Standardize claim totals	Shared semantic model and measures
+Track report data sources	Data lineage
+Prevent unauthorized report access	Workspace and app permissions
+Example of dynamic RLS:
+[Region] = 
+    LOOKUPVALUE(
+        UserRegion[Region],
+        UserRegion[Email],
+        USERPRINCIPALNAME()
+    )
+This filter can restrict report data to the region assigned to the logged-in user, assuming the user-region mapping and relationships are configured correctly.
+4. Power BI governance vs. DBA governance
+DBA	Power BI
+SQL logins and database roles	Workspace and report permissions
+SQL Server Audit	Power BI activity and audit logs
+Database-level security	RLS and OLS
+TDE and column encryption	Sensitivity labels and controlled sharing
+SQL data integrity	Semantic model validation and KPI consistency
+Backup and retention	Dataset/model lifecycle and refresh management
+
+Important: Power BI security does not replace SQL Server security. A DBA still needs to protect the underlying database and control service-account or gateway access.
+
+******************************************************************************************************
 
 Replication is Object Level  -- Publisher(Source), Distributor, Subscriber(Target)
 For Transactional replicated table, the table needs to have a primary key
